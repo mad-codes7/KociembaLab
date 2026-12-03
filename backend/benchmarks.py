@@ -6,32 +6,14 @@ import os
 import sys
 from queue import Empty
 from time import perf_counter
-from cube import scramble, cubies
-from search import solve, Limits
-from two_phase import solve_two_phase
+from native_api import scramble, cubies, solve, Limits
 
 ALGORITHMS=("bfs","iddfs","bidirectional","ida_star","kociemba")
 
 def worker(state,algorithm,limits,q):
     try:
-        import resource
-        if algorithm=="kociemba":
-            # Run native solver directly so its memory belongs to this worker.
-            from cube import SOLVED, sequence
-            import kociemba
-            started=perf_counter()
-            moves=[] if state==SOLVED else kociemba.solve(state,max_depth=limits.depth).split()
-            verified=sequence(state,moves)==SOLVED
-            if not verified: raise RuntimeError("Invalid native solution")
-            result=dict(algorithm=algorithm,status="solved",moves=moves,verified=True,
-                        optimal=False,solution_length=len(moves),
-                        elapsed_ms=(perf_counter()-started)*1000,
-                        nodes_expanded=None,nodes_generated=None)
-        else:
-            result=solve(state,algorithm,limits)
-        rss=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-        result["peak_rss_mb"]=rss/(1024**2 if sys.platform=="darwin" else 1024)
-        result["memory_measurement"]="worker peak RSS, includes interpreter and tables"
+        result=solve(state,algorithm,limits)
+        result["memory_measurement"]="native worker peak RSS, includes interpreter and tables"
         q.put(result)
     except Exception as exc:
         q.put(dict(algorithm=algorithm,status="solver_error",error=str(exc),verified=False))
@@ -46,7 +28,7 @@ def run_isolated(state,algorithm,limits):
     p.start()
     try:
         try:
-            result=q.get(timeout=limits.seconds+2)
+            result=q.get(timeout=limits.seconds+15)
         except Empty:
             result=dict(algorithm=algorithm,status="worker_timeout",verified=False,
                         elapsed_ms=None,peak_rss_mb=None)
@@ -88,7 +70,7 @@ def summarize(rows):
 
 CSV_FIELDS=("depth","trial","seed","scramble","state","algorithm","status","verified","optimal",
             "elapsed_ms","wall_ms","nodes_expanded","nodes_generated","solution_length","peak_rss_mb",
-            "estimated_search_memory_mb","moves","error")
+            "estimated_search_memory_mb","engine","phase_boundary","moves","error")
 def export_csv(rows):
     stream=io.StringIO()
     writer=csv.DictWriter(stream,fieldnames=CSV_FIELDS,extrasaction="ignore")
