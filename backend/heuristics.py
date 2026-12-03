@@ -62,6 +62,7 @@ def ida_star(start,meter,turn,goal):
             meter.generate(len(path)+len(ancestors))
             nxt=turn(state,move)
             if nxt in ancestors: continue
+            meter.edge(state,nxt,move)
             ancestors.add(nxt);path.append(move)
             result=visit(nxt,g+1,threshold,move)
             path.pop();ancestors.remove(nxt)
