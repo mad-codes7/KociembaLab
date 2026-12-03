@@ -12,6 +12,10 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r requirements.txt
+      - run: pip install pybind11==2.13.6
+      - run: cmake -S native -B native/build -DCMAKE_BUILD_TYPE=Release -Dpybind11_DIR="$(python -m pybind11 --cmakedir)" -DCMAKE_LIBRARY_OUTPUT_DIRECTORY="$PWD"
+      - run: cmake --build native/build --parallel 2
+      - run: ctest --test-dir native/build --output-on-failure
       - run: python -m pytest -q
   frontend:
     runs-on: ubuntu-latest
