@@ -18,6 +18,7 @@ class Limits:
     memory_mb: float=128.0
     heuristic: str='pattern'
     pruning: bool=True
+    trace: bool=False
 
 class SearchLimit(Exception): pass
 
@@ -28,6 +29,11 @@ class Meter:
         self.expanded=0
         self.generated=0
         self.peak_states=0
+        self.trace=[]
+        self.samples=[]
+    def edge(self,parent,child,move,side='start'):
+        if self.limits.trace and len(self.trace)<240:
+            self.trace.append(dict(parent=parent.hex(),child=child.hex(),move=move,side=side))
     def check(self,states=0):
         self.peak_states=max(self.peak_states,states)
         if perf_counter()-self.start>=self.limits.seconds: raise SearchLimit("time_limit")
@@ -37,6 +43,8 @@ class Meter:
     def generate(self,states=0):
         self.check(states)
         self.generated+=1
+        if self.limits.trace and len(self.samples)<200 and (self.generated==1 or self.generated%max(100,self.limits.nodes//200)==0):
+            self.samples.append(dict(generated=self.generated,expanded=self.expanded,elapsed_ms=(perf_counter()-self.start)*1000))
 
 def path_to(parents,state):
     out=[]
@@ -58,6 +66,7 @@ def bfs(start,meter):
             meter.generate(len(parents)+len(q))
             nxt=compact_turn(state,m)
             if nxt not in parents:
+                meter.edge(state,nxt,m)
                 parents[nxt]=(state,m)
                 q.append((nxt,d+1))
                 meter.check(len(parents)+len(q))
@@ -76,6 +85,7 @@ def iddfs(start,meter):
             meter.generate(len(ancestors)+len(path))
             nxt=compact_turn(state,m)
             if nxt in ancestors: continue
+            meter.edge(state,nxt,m)
             ancestors.add(nxt);path.append(m)
             result=dfs(nxt,left-1,m)
             path.pop();ancestors.remove(nxt)
@@ -104,6 +114,7 @@ def bidirectional(start,meter):
                 meter.generate(len(a)+len(b)+len(fa)+len(fb)+len(nxt_front))
                 nxt=compact_turn(state,m)
                 if nxt in own: continue
+                meter.edge(state,nxt,m,'start' if forward else 'goal')
                 own[nxt]=(state,m);nxt_front.append(nxt)
                 if nxt in other:
                     candidate=path_to(a,nxt)+[inverse(v) for v in reversed(path_to(b,nxt))]
@@ -144,4 +155,4 @@ def solve(state,algorithm,limits=None):
             "nodes_expanded":meter.expanded,"nodes_generated":meter.generated,
             "peak_search_states":meter.peak_states,
             "estimated_search_memory_mb":meter.peak_states*512/1024**2,
-            "limits":asdict(limits)}
+            "limits":asdict(limits),"trace":meter.trace,"samples":meter.samples}
