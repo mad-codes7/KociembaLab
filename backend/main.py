@@ -32,7 +32,7 @@ def turn(body:Turns):
 
 from typing import Literal
 class SolveRequest(State):
-    algorithm: Literal["bfs","iddfs","bidirectional","ida_star","kociemba"]="kociemba"
+    algorithm: Literal["bfs","dfs","astar","ida_star","kociemba"]="kociemba"
     seconds: float=Field(default=5,gt=0,le=120)
     nodes: int=Field(default=100000,gt=0,le=10000000)
     depth: int=Field(default=24,ge=0,le=40)
@@ -43,7 +43,7 @@ class SolveRequest(State):
 
 @app.get("/api/algorithms")
 def algorithms():
-    return {"algorithms":[{"id":a,"optimal":a!="kociemba"} for a in ("bfs","iddfs","bidirectional","ida_star","kociemba")]}
+    return {"algorithms":[{"id":a,"optimal":a!="kociemba" and a!="dfs"} for a in ("bfs","dfs","astar","ida_star","kociemba")]}
 
 @app.post("/api/solve")
 def solve_request(body:SolveRequest):
@@ -63,7 +63,7 @@ def analyze(body:State):
         return {"coordinates":coordinates(body.state),"cubies":c,"compact":compact(body.state).hex(),
                 "pattern_lower_bound":h,"misplaced_lower_bound":native.heuristic(body.state,False),
                 "pattern_sizes":native.pattern_sizes(),
-                "recommended":"bidirectional" if h<=3 else "ida_star" if h<=5 else "kociemba",
+                "recommended":"astar" if h<=3 else "ida_star" if h<=5 else "kociemba",
                 "recommendation_basis":"Heuristic lower bound only; not an exact distance or runtime prediction"}
     except ValueError as e: raise HTTPException(422,str(e))
 
