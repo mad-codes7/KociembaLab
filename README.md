@@ -25,8 +25,6 @@ Solutions and benchmark measurements are computed from actual cube states rather
 | Comparison Arena | Compare algorithms on identical cube states and replay measured completion times |
 | Benchmark Center | Seeded stress experiments, statistical summaries, CSV export, job history and WebSocket progress |
 | Camera Scanner | Guided six-face scanning, center-color calibration, manual correction and solvability validation |
-| Advanced Research | Compact coordinates, heuristic bounds, sampled search graphs and two-phase analysis |
-| Algorithm Academy | Explanations of search strategies and algorithm behavior |
 
 ## 🏗️ Architecture
 
