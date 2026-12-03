@@ -1,0 +1,2 @@
+import {defineConfig} from '@playwright/test';
+export default defineConfig({testDir:'./e2e',timeout:60000,workers:1,use:{baseURL:process.env.E2E_URL||'http://127.0.0.1:5173',browserName:'chromium',launchOptions:{args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']},trace:'retain-on-failure',screenshot:'only-on-failure'}});
