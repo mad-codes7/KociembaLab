@@ -5,8 +5,8 @@ import {faces,solved,colors,moves,turn,inverse} from './cube';
 import Research from './Research';
 import Scanner from './Scanner';
 import './style.css';
-const algorithms=[['kociemba','Kociemba Two-Phase'],['ida_star','IDA*'],['bidirectional','Bidirectional BFS'],['iddfs','IDDFS'],['bfs','BFS']];
-const recommendedScramble:Record<string,number>={"bfs":3,"iddfs":4,"bidirectional":6,"ida_star":8,"kociemba":20};
+const algorithms=[['kociemba','Kociemba Two-Phase'],['ida_star','IDA*'],['astar','A*'],['dfs','DFS'],['bfs','BFS']];
+const recommendedScramble:Record<string,number>={"bfs":3,"dfs":3,"astar":6,"ida_star":8,"kociemba":20};
 type Result={status:string;verified:boolean;moves:string[]|null;elapsed_ms:number;nodes_expanded:number|null;solution_length:number|null};
 async function api(path:string,body?:object){const r=await fetch('/api/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:undefined);const d=await r.json();if(!r.ok)throw Error(typeof d.detail==='string'?d.detail:JSON.stringify(d.detail));return d}
 const pages=['overview','studio','lab','compare','benchmark','scanner'] as const;
@@ -33,7 +33,7 @@ function App(){
  useEffect(()=>{const handler=(e:KeyboardEvent)=>{if(page!=='studio'||(e.target as HTMLElement)?.matches('input,select,textarea,button')||e.ctrlKey||e.metaKey||e.altKey||busy||motion||playing)return;const m=e.key.toUpperCase();if(faces.includes(m)&&m.length===1){e.preventDefault();manual(m+(e.shiftKey?"'":''))}};window.addEventListener('keydown',handler);return()=>window.removeEventListener('keydown',handler)},[state,busy,motion,playing,index,page]);
  async function scrambleCube(){B(true);invalidate();try{const d=await api('scramble?depth='+depth);record(d.state);N(d.moves.join(' '));M('Scramble generated')}catch(e){M(String(e))}finally{B(false)}}
  async function validate(){B(true);try{const d=await api('validate',{state});M(d.valid?'Valid physical cube':d.reason)}catch(e){M(String(e))}finally{B(false)}}
- async function solve(){B(true);invalidate();try{const d:Result=await api('solve',{state,algorithm,seconds:10,depth:24,nodes:1000000});R(d);M(d.verified?'Verified solution ready':d.status)}catch(e){M(String(e))}finally{B(false)}}
+ async function solve(){B(true);invalidate();try{const d:Result=await api('solve',{state,algorithm,seconds:10,depth:algorithm==='dfs'?Math.min(24,Math.max(0,depth)):24,nodes:1000000});R(d);M(d.verified?'Verified solution ready':d.status)}catch(e){M(String(e))}finally{B(false)}}
  function next(){if(!result?.moves||step>=result.moves.length||motion||busy)return;animate(result.moves[step]);S(step+1)}
  function previous(){if(!result?.moves||step===0||motion||busy)return;P(false);animate(inverse(result.moves[step-1]));S(step-1)}
  useEffect(()=>{if(page!=='studio'||!playing||motion||busy)return;if(!result?.moves||step>=result.moves.length){P(false);return}const t=window.setTimeout(next,100);return()=>window.clearTimeout(t)},[playing,motion,busy,step,result,state,page]);
