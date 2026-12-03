@@ -8,7 +8,7 @@ from queue import Empty
 from time import perf_counter
 from native_api import scramble, cubies, solve, Limits
 
-ALGORITHMS=("bfs","iddfs","bidirectional","ida_star","kociemba")
+ALGORITHMS=("bfs","dfs","astar","ida_star","kociemba")
 
 def worker(state,algorithm,limits,q):
     try:
