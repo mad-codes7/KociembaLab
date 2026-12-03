@@ -12,7 +12,7 @@ class State(BaseModel):
 class Turns(State):
     moves: list[str]=Field(max_length=1000)
 @app.get("/api/health")
-def health(): return {"status":"ok","phase":2}
+def health(): return {"status":"ok","phase":3}
 @app.get("/api/cube")
 def cube(): return {"state":SOLVED,"moves":list(MOVES)}
 @app.get("/api/scramble")
@@ -42,6 +42,7 @@ class SolveRequest(State):
     memory_mb: float=Field(default=128,gt=0,le=1024)
     heuristic: Literal["pattern","misplaced"]="pattern"
     pruning: bool=True
+    trace: bool=False
 
 @app.get("/api/algorithms")
 def algorithms():
@@ -50,7 +51,7 @@ def algorithms():
 @app.post("/api/solve")
 def solve_request(body:SolveRequest):
     try:
-        limits=Limits(seconds=body.seconds,nodes=body.nodes,depth=body.depth,memory_mb=body.memory_mb,heuristic=body.heuristic,pruning=body.pruning)
+        limits=Limits(seconds=body.seconds,nodes=body.nodes,depth=body.depth,memory_mb=body.memory_mb,heuristic=body.heuristic,pruning=body.pruning,trace=body.trace)
         if body.algorithm=="kociemba":
             return solve_two_phase(body.state,limits)
         return solve(body.state,body.algorithm,limits)
@@ -58,3 +59,37 @@ def solve_request(body:SolveRequest):
 
 from benchmark_api import router as benchmark_router
 app.include_router(benchmark_router)
+
+@app.post("/api/analyze")
+def analyze(body:State):
+    from heuristics import heuristic, warm_patterns
+    try:
+        c=cubies(body.state)
+        h=heuristic(compact(body.state))
+        return {"coordinates":coordinates(body.state),"cubies":c,"compact":compact(body.state).hex(),
+                "pattern_lower_bound":h,"misplaced_lower_bound":heuristic(compact(body.state),"misplaced"),
+                "pattern_sizes":warm_patterns(),
+                "recommended":"bidirectional" if h<=3 else "ida_star" if h<=5 else "kociemba",
+                "recommendation_basis":"Heuristic lower bound only; not an exact distance or runtime prediction"}
+    except ValueError as e: raise HTTPException(422,str(e))
+
+@app.post("/api/phase-replay")
+def phase_replay(body:Turns):
+    try:
+        state=body.state
+        cubies(state)
+        frames=[]
+        for i in range(len(body.moves)+1):
+            if i: state=sequence(state,[body.moves[i-1]])
+            c=cubies(state)
+            oriented_corners=sum(x==0 for x in c["co"])
+            oriented_edges=sum(x==0 for x in c["eo"])
+            slice_edges=sum(x>=8 for x in c["ep"][8:])
+            frames.append(dict(step=i,state=state,oriented_corners=oriented_corners,
+                oriented_edges=oriented_edges,slice_edges=slice_edges,
+                subgroup=oriented_corners==8 and oriented_edges==12 and slice_edges==4))
+        restricted={"U","U'","U2","D","D'","D2","R2","L2","F2","B2"}
+        boundary=next((f["step"] for f in frames if f["subgroup"] and all(m in restricted for m in body.moves[f["step"]:])),None)
+        return {"frames":frames,"observed_boundary":boundary,"verified":state==SOLVED,
+                "note":"Reconstructed from returned moves; not native internal phase events."}
+    except ValueError as e: raise HTTPException(422,str(e))
