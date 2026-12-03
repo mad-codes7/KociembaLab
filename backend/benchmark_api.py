@@ -1,4 +1,8 @@
 import asyncio
+import json
+import os
+import sqlite3
+from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from threading import Lock
 from uuid import uuid4
@@ -29,7 +33,26 @@ class Stress(Config):
     count: int=Field(default=50,ge=1,le=100)
     seed: int=42
 
-jobs={}
+DB=Path(os.environ.get("KOCIEMBA_BENCHMARK_DB","benchmark-history.sqlite3"))
+def connect():
+    DB.parent.mkdir(parents=True,exist_ok=True)
+    return sqlite3.connect(DB)
+def restore():
+    with connect() as db:
+        db.execute("CREATE TABLE IF NOT EXISTS jobs (id TEXT PRIMARY KEY, data TEXT NOT NULL)")
+        rows=db.execute("SELECT id,data FROM jobs ORDER BY rowid").fetchall()
+        result={}
+        for key,value in rows:
+            j=json.loads(value)
+            if j["status"] in ("queued","running"):
+                j["status"]="failed";j["error"]="Server restarted"
+                db.execute("UPDATE jobs SET data=? WHERE id=?",(json.dumps(j),key))
+            result[key]=j
+        return result
+def persist(j):
+    with connect() as db:
+        db.execute("INSERT INTO jobs VALUES (?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data",(j["id"],json.dumps(j)))
+jobs=restore()
 lock=Lock()
 pool=ThreadPoolExecutor(max_workers=1)
 
@@ -40,7 +63,9 @@ def get_job(job_id):
         return {**j,"rows":list(j["rows"])}
 
 def execute(job_id,request,mode):
-    with lock: jobs[job_id]["status"]="running"
+    with lock:
+        jobs[job_id]["status"]="running"
+        persist(jobs[job_id])
     try:
         if mode=="compare":
             rows=(run_isolated(request.state,a,request.limits()) for a in request.algorithms)
@@ -51,14 +76,17 @@ def execute(job_id,request,mode):
                 j=jobs[job_id]
                 if j["cancel_requested"]: break
                 j["rows"].append(row)
+                persist(j)
         with lock:
             j=jobs[job_id]
             j["summary"]=summarize(j["rows"])
             j["status"]="cancelled" if j["cancel_requested"] else "completed"
+            persist(j)
     except Exception as exc:
         with lock:
             jobs[job_id]["status"]="failed"
             jobs[job_id]["error"]=str(exc)
+            persist(jobs[job_id])
 
 def submit(request,mode,total):
     if len(set(request.algorithms))!=len(request.algorithms):
@@ -70,8 +98,10 @@ def submit(request,mode,total):
             finished=next((k for k,v in jobs.items() if v["status"] not in ("queued","running")),None)
             if finished is None: raise HTTPException(429,"Benchmark storage full")
             del jobs[finished]
+            with connect() as db: db.execute("DELETE FROM jobs WHERE id=?",(finished,))
         job_id=uuid4().hex
         jobs[job_id]=dict(id=job_id,status="queued",mode=mode,total=total,rows=[],summary=[],cancel_requested=False)
+        persist(jobs[job_id])
     pool.submit(execute,job_id,request,mode)
     return {"id":job_id,"status":"queued","total":total}
 
@@ -89,6 +119,11 @@ def stress_job(request:Stress):
     if total>5000: raise HTTPException(422,"Maximum 5000 solver trials per job")
     return submit(request,"stress",total)
 
+@router.get("/benchmarks")
+def history():
+    with lock:
+        return [{k:v for k,v in j.items() if k!="rows"} | {"completed":len(j["rows"])} for j in reversed(list(jobs.values()))]
+
 @router.get("/benchmarks/{job_id}")
 def status(job_id:str):
     return get_job(job_id)
@@ -98,6 +133,7 @@ def cancel(job_id:str):
     with lock:
         if job_id not in jobs: raise HTTPException(404,"Unknown benchmark job")
         jobs[job_id]["cancel_requested"]=True
+        persist(jobs[job_id])
     return {"cancel_requested":True}
 
 @router.get("/benchmarks/{job_id}/csv")
