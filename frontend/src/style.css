@@ -58,3 +58,33 @@ select{max-width:100%;background:#252523;color:var(--text);border:1px solid var(
 .overview-catalog .catalog small{text-align:right}
 @media(max-width:800px){.overview-layout{grid-template-columns:1fr}.overview-intro{padding:24px}}
 @media(max-width:480px){.overview-metrics>div{padding:16px}.overview-metrics strong{font-size:26px}.overview-intro,.overview-catalog{padding:18px}}
+
+/* Responsive navigation */
+.mobile-topbar,.mobile-close,.nav-backdrop{display:none}
+.nav-toggle{width:40px;height:40px;flex:0 0 40px;display:inline-flex;align-items:center;justify-content:center;padding:0!important;background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:9px}
+.nav-toggle:hover{background:#27251a;color:var(--accent);border-color:#665519}
+.brand .mobile-close{display:none}
+aside>a{display:flex;align-items:center;gap:12px;min-height:44px}
+aside>a i{font-style:normal;display:grid;place-items:center;width:22px;flex-shrink:0;font-size:18px;line-height:1}
+@media(min-width:1001px){
+ .layout.collapsed aside{padding:24px 12px}
+ .layout.collapsed aside>a{justify-content:center;padding:12px 0}
+ .layout.collapsed .brand{gap:16px}
+}
+@media(max-width:1000px){
+ .layout,.layout.collapsed{display:block}
+ .mobile-topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:14px;padding:10px 18px;background:var(--sidebar);border-bottom:1px solid var(--border)}
+ .mobile-brand{font-weight:700;color:var(--accent);font-size:18px}
+ .mobile-topbar .nav-toggle{width:44px;height:44px;flex-basis:44px}
+ .layout aside,.layout.collapsed aside{position:fixed;inset:0 auto 0 0;z-index:50;width:min(300px,86vw);height:100dvh;padding:20px;display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap;overflow-y:auto;transform:translateX(-100%);visibility:hidden;transition:transform .22s ease,visibility .22s;box-shadow:none}
+ .layout.drawer-open aside{transform:translateX(0);visibility:visible;box-shadow:20px 0 70px #0008}
+ .layout.collapsed aside span,.layout.collapsed aside small,.layout aside>small,.layout aside .side-footer{display:revert}
+ .layout aside .side-footer{display:grid;margin-top:auto;padding-top:24px}
+ .layout aside .brand,.layout.collapsed aside .brand{flex-direction:row;margin-bottom:20px}
+ .layout aside .brand .desktop-toggle{display:none}
+ .layout aside .brand .mobile-close{display:inline-flex;width:44px;height:44px;flex-basis:44px}
+ .layout aside>a{padding:13px 12px;font-size:14px;min-height:48px;justify-content:flex-start}
+ .nav-backdrop{display:block;position:fixed;inset:0;z-index:40;background:#0009;backdrop-filter:blur(2px)}
+ main{min-width:0}
+}
+@media(prefers-reduced-motion:reduce){.layout aside{transition:none}}
