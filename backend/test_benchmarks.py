@@ -11,7 +11,8 @@ def test_measured_comparison():
     rows=compare(state,["bfs","ida_star","kociemba"],Limits(seconds=10,depth=10))
     assert all(r["verified"] and r["peak_rss_mb"]>0 for r in rows)
     assert all(sequence(state,r["moves"])==SOLVED for r in rows)
-    assert rows[-1]["nodes_expanded"] is None
+    assert all(r["engine"]=="C++20" for r in rows)
+    assert rows[-1]["nodes_expanded"] is not None
 
 def test_seeded_stress():
     rows=list(stress([1,2],2,42,["bidirectional"],Limits(seconds=5,depth=3)))
