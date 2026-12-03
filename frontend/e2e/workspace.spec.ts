@@ -29,5 +29,6 @@ test('scanner image input and navigation',async({page})=>{
  await page.getByRole('button',{name:'Analyze studio state'}).click();
  await expect(page.getByText('Pattern lower bound: 0', {exact:false})).toBeVisible();
  await page.goto('/#settings');
- await expect(page.getByRole('heading',{name:'Workspace preferences'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Overview.'})).toBeVisible();
+ await expect(page.getByRole('link',{name:'Settings',exact:true})).toHaveCount(0);
 });
