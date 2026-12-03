@@ -4,6 +4,7 @@ from dataclasses import dataclass, asdict
 from time import perf_counter
 from cube import MOVES, SOLVED, compact, allowed
 from coordinates import compact_turn
+from heuristics import ida_star, warm_patterns
 
 GOAL=compact(SOLVED)
 def inverse(m):
@@ -15,6 +16,8 @@ class Limits:
     nodes: int=100000
     depth: int=20
     memory_mb: float=128.0
+    heuristic: str='pattern'
+    pruning: bool=True
 
 class SearchLimit(Exception): pass
 
@@ -69,7 +72,7 @@ def iddfs(start,meter):
         if not left: return None
         meter.expanded+=1
         for m in MOVES:
-            if not allowed(prev,m): continue
+            if meter.limits.pruning and not allowed(prev,m): continue
             meter.generate(len(ancestors)+len(path))
             nxt=compact_turn(state,m)
             if nxt in ancestors: continue
@@ -110,7 +113,10 @@ def bidirectional(start,meter):
         else: fb=nxt_front;db+=1
     return None
 
-ALGORITHMS={"bfs":bfs,"iddfs":iddfs,"bidirectional":bidirectional}
+def ida(start,meter):
+    return ida_star(start,meter,compact_turn,GOAL)
+
+ALGORITHMS={"bfs":bfs,"iddfs":iddfs,"bidirectional":bidirectional,"ida_star":ida}
 
 def solve(state,algorithm,limits=None):
     start=compact(state)
@@ -118,6 +124,8 @@ def solve(state,algorithm,limits=None):
     if algorithm not in ALGORITHMS: raise ValueError("Unknown algorithm")
     if not 0<limits.seconds<=120 or not 0<limits.nodes<=10000000 or not 0<=limits.depth<=40 or not 0<limits.memory_mb<=1024:
         raise ValueError("Invalid search limits")
+    if limits.heuristic not in ('pattern','misplaced'): raise ValueError('Unknown heuristic')
+    if algorithm=='ida_star' and limits.heuristic=='pattern': warm_patterns()
     meter=Meter(limits)
     result=None
     status="depth_limit"
