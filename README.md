@@ -33,7 +33,7 @@ flowchart TD
     UI["React / TypeScript / Three.js"] -->|"REST / WebSocket"| API["FastAPI"]
     API -->|"pybind11"| CPP["Native C++20 Engine"]
     CPP --> Cube["Cube geometry and coordinates"]
-    CPP --> Search["BFS / IDDFS / Bidirectional BFS / IDA*"]
+    CPP --> Search["BFS / DFS / A* / IDA*"]
     CPP --> K["Kociemba Two-Phase"]
     Search --> PDB["Pattern databases"]
     K --> Tables["Coordinate pruning tables"]
@@ -52,12 +52,12 @@ All solvers use the half-turn metric (HTM), where a quarter turn, inverse turn o
 | Algorithm | Approach | Optimality when solved |
 | --- | --- | --- |
 | Breadth-First Search (BFS) | FIFO breadth layers with visited-state tracking | Optimal |
-| Iterative Deepening DFS (IDDFS) | Increasing depth-limited searches | Optimal |
-| Bidirectional BFS | Meet-in-the-middle search | Optimal |
+| Depth-First Search (DFS) | Fixed depth-limited backtracking | Not guaranteed |
+| A* | Priority queue ordered by g+h | Optimal |
 | Iterative Deepening A* (IDA*) | Admissible cost thresholds, f = g + h | Optimal |
 | Kociemba Two-Phase | Coordinate-guided subgroup and restricted-move searches | Not guaranteed |
 
-For effective branching factor b and solution depth d, BFS has O(b^d) time and storage complexity. IDDFS uses O(b^d) time with a depth-linear search stack for fixed branching. Balanced bidirectional BFS ideally uses O(b^(d/2)) time and storage. IDA* performance depends on heuristic quality; its search stack excludes pattern-table storage. These are theoretical models, not runtime guarantees.
+For effective branching factor b and solution depth d, BFS has O(b^d) time and storage complexity. DFS uses O(b^L) time and a depth-linear search stack for fixed branching, where L is its depth limit. A* uses admissible heuristics and can require exponential time and storage. IDA* performance depends on heuristic quality; its search stack excludes pattern-table storage. These are theoretical models, not runtime guarantees.
 
 ### Pattern databases
 
@@ -229,7 +229,7 @@ Open http://localhost:5173. The Vite development proxy forwards requests to Fast
 | GET | /api/benchmarks/{id}/csv | Download CSV |
 | WS | /api/benchmarks/{id}/stream | Stream job progress |
 
-Algorithm IDs: bfs, iddfs, bidirectional, ida_star, kociemba.
+Algorithm IDs: bfs, dfs, astar, ida_star, kociemba.
 
 Example health request:
 
