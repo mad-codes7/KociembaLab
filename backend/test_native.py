@@ -26,3 +26,30 @@ def test_native_invalid():
     s=list(cube.SOLVED)
     s[5],s[10]=s[10],s[5]
     with pytest.raises(ValueError): native.compact("".join(s))
+
+@pytest.mark.parametrize("algorithm",["bfs","iddfs","bidirectional","ida_star"])
+def test_native_solver(algorithm):
+    from search import solve, Limits
+    for seed in range(8):
+        _,s=cube.scramble(3,seed)
+        reference=solve(s,algorithm,Limits(seconds=10,depth=4,nodes=1000000))
+        r=native.solve(s,algorithm,seconds=10,depth=4,nodes=1000000,trace=True)
+        assert r["verified"] and r["engine"]=="C++20"
+        assert r["solution_length"]==reference["solution_length"]
+        assert cube.sequence(s,r["moves"])==cube.SOLVED
+        for edge in r["trace"]:
+            assert native.compact_turn(bytes.fromhex(edge["parent"]),edge["move"]).hex()==edge["child"]
+
+def test_pattern_tables():
+    from heuristics import heuristic
+    assert native.pattern_sizes()==[9072,9072,10560,10560]
+    for seed in range(40):
+        depth=seed%8
+        _,s=cube.scramble(depth,seed)
+        assert native.heuristic(s)==heuristic(cube.compact(s))
+        assert native.heuristic(s)<=depth
+
+def test_native_limits():
+    _,s=cube.scramble(10,42)
+    r=native.solve(s,"bfs",nodes=1)
+    assert r["status"]=="node_limit" and not r["verified"]
