@@ -53,3 +53,28 @@ def test_native_limits():
     _,s=cube.scramble(10,42)
     r=native.solve(s,"bfs",nodes=1)
     assert r["status"]=="node_limit" and not r["verified"]
+
+@pytest.mark.parametrize("seed",[7,42,99])
+def test_native_two_phase_deep(seed):
+    _,s=cube.scramble(20,seed)
+    r=native.solve(s,"kociemba",seconds=30,nodes=10000000,depth=30)
+    assert r["verified"],r
+    assert not r["optimal"]
+    assert cube.sequence(s,r["moves"])==cube.SOLVED
+    split=r["phase_boundary"]
+    assert 0<=split<=len(r["moves"])
+    c=cube.cubies(cube.sequence(s,r["moves"][:split]))
+    assert not any(c["co"]) and not any(c["eo"])
+    assert set(c["ep"][8:])==set(range(8,12))
+    assert all(m in {"U","U2","U'","D","D2","D'","R2","L2","F2","B2"} for m in r["moves"][split:])
+
+def test_production_dispatch():
+    from fastapi.testclient import TestClient
+    from main import app
+    with TestClient(app) as c:
+        assert c.get("/api/health").json()["engine"]=="C++20"
+        s=cube.sequence(cube.SOLVED,["R","U"])
+        for a in ["bfs","iddfs","bidirectional","ida_star","kociemba"]:
+            r=c.post("/api/solve",json={"state":s,"algorithm":a,"seconds":10,"nodes":1000000}).json()
+            assert r["verified"] and r["engine"]=="C++20",r
+            assert cube.sequence(s,r["moves"])==cube.SOLVED
