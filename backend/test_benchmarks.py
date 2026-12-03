@@ -15,7 +15,7 @@ def test_measured_comparison():
     assert rows[-1]["nodes_expanded"] is not None
 
 def test_seeded_stress():
-    rows=list(stress([1,2],2,42,["bidirectional"],Limits(seconds=5,depth=3)))
+    rows=list(stress([1,2],2,42,["astar"],Limits(seconds=5,depth=3)))
     assert len(rows)==4 and all(r["verified"] for r in rows)
     assert len(summarize(rows))==2
     parsed=list(csv.DictReader(io.StringIO(export_csv(rows))))
@@ -23,7 +23,7 @@ def test_seeded_stress():
 
 def test_benchmark_api():
     with TestClient(app) as client:
-        r=client.post("/api/benchmarks/compare",json={"state":SOLVED,"algorithms":["bfs","iddfs"],"seconds":5})
+        r=client.post("/api/benchmarks/compare",json={"state":SOLVED,"algorithms":["bfs","dfs"],"seconds":5})
         assert r.status_code==202
         job=r.json()["id"]
         with client.websocket_connect(f"/api/benchmarks/{job}/stream") as ws:
