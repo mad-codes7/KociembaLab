@@ -27,15 +27,17 @@ def test_native_invalid():
     s[5],s[10]=s[10],s[5]
     with pytest.raises(ValueError): native.compact("".join(s))
 
-@pytest.mark.parametrize("algorithm",["bfs","iddfs","bidirectional","ida_star"])
+@pytest.mark.parametrize("algorithm",["bfs","dfs","astar","ida_star"])
 def test_native_solver(algorithm):
     from search import solve, Limits
     for seed in range(8):
         _,s=cube.scramble(3,seed)
-        reference=solve(s,algorithm,Limits(seconds=10,depth=4,nodes=1000000))
+        reference=solve(s,"bfs",Limits(seconds=10,depth=4,nodes=1000000))
         r=native.solve(s,algorithm,seconds=10,depth=4,nodes=1000000,trace=True)
         assert r["verified"] and r["engine"]=="C++20"
-        assert r["solution_length"]==reference["solution_length"]
+        assert r["solution_length"]>=reference["solution_length"]
+        assert r["optimal"]==(algorithm!="dfs")
+        if algorithm!="dfs": assert r["solution_length"]==reference["solution_length"]
         assert cube.sequence(s,r["moves"])==cube.SOLVED
         for edge in r["trace"]:
             assert native.compact_turn(bytes.fromhex(edge["parent"]),edge["move"]).hex()==edge["child"]
@@ -74,7 +76,7 @@ def test_production_dispatch():
     with TestClient(app) as c:
         assert c.get("/api/health").json()["engine"]=="C++20"
         s=cube.sequence(cube.SOLVED,["R","U"])
-        for a in ["bfs","iddfs","bidirectional","ida_star","kociemba"]:
-            r=c.post("/api/solve",json={"state":s,"algorithm":a,"seconds":10,"nodes":1000000}).json()
+        for a in ["bfs","dfs","astar","ida_star","kociemba"]:
+            r=c.post("/api/solve",json={"state":s,"algorithm":a,"seconds":10,"nodes":1000000,"depth":3 if a=="dfs" else 24}).json()
             assert r["verified"] and r["engine"]=="C++20",r
             assert cube.sequence(s,r["moves"])==cube.SOLVED
