@@ -55,3 +55,6 @@ def solve_request(body:SolveRequest):
             return solve_two_phase(body.state,limits)
         return solve(body.state,body.algorithm,limits)
     except ValueError as e: raise HTTPException(422,str(e))
+
+from benchmark_api import router as benchmark_router
+app.include_router(benchmark_router)
