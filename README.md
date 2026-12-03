@@ -27,7 +27,6 @@ Solutions and benchmark measurements are computed from actual cube states rather
 | Camera Scanner | Guided six-face scanning, center-color calibration, manual correction and solvability validation |
 | Advanced Research | Compact coordinates, heuristic bounds, sampled search graphs and two-phase analysis |
 | Algorithm Academy | Explanations of search strategies and algorithm behavior |
-| Settings | Playback and workspace preferences |
 
 ## 🏗️ Architecture
 
