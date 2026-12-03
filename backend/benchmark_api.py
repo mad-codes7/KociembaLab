@@ -14,9 +14,9 @@ from native_api import cubies, Limits
 from benchmarks import stress, compare, summarize, export_csv, run_isolated
 
 router=APIRouter(prefix="/api")
-Algorithm=Literal["bfs","iddfs","bidirectional","ida_star","kociemba"]
+Algorithm=Literal["bfs","dfs","astar","ida_star","kociemba"]
 class Config(BaseModel):
-    algorithms: list[Algorithm]=Field(default_factory=lambda:["bfs","iddfs","bidirectional","ida_star","kociemba"],min_length=1,max_length=5)
+    algorithms: list[Algorithm]=Field(default_factory=lambda:["bfs","dfs","astar","ida_star","kociemba"],min_length=1,max_length=5)
     seconds: float=Field(default=2,gt=0,le=30)
     nodes: int=Field(default=100000,gt=0,le=1000000)
     max_depth: int=Field(default=24,ge=1,le=40)
