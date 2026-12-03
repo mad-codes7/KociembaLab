@@ -12,7 +12,7 @@ class State(BaseModel):
 class Turns(State):
     moves: list[str]=Field(max_length=1000)
 @app.get("/api/health")
-def health(): return {"status":"ok","phase":3}
+def health(): return {"status":"ok","phase":4}
 @app.get("/api/cube")
 def cube(): return {"state":SOLVED,"moves":list(MOVES)}
 @app.get("/api/scramble")
@@ -93,3 +93,11 @@ def phase_replay(body:Turns):
         return {"frames":frames,"observed_boundary":boundary,"verified":state==SOLVED,
                 "note":"Reconstructed from returned moves; not native internal phase events."}
     except ValueError as e: raise HTTPException(422,str(e))
+
+# Register static assets after API routes; hash navigation does not need SPA rewrites.
+import os
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
+web_dir=Path(os.environ.get("KOCIEMBA_WEB_DIR","web"))
+if web_dir.is_dir():
+    app.mount("/",StaticFiles(directory=web_dir,html=True),name="frontend")
