@@ -9,7 +9,7 @@ class State(BaseModel):
 class Turns(State):
     moves: list[str]=Field(max_length=1000)
 @app.get("/api/health")
-def health(): return {"status":"ok","phase":4,"engine":"C++20"}
+def health(): return {"status":"ok","engine":"C++20"}
 @app.get("/api/cube")
 def cube(): return {"state":SOLVED,"moves":list(MOVES)}
 @app.get("/api/scramble")
