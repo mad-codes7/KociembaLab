@@ -26,8 +26,9 @@ test('scanner image input and navigation',async({page})=>{
  await expect(page.locator('input[type=file]')).toBeVisible();
  await expect(page.getByRole('button',{name:'Validate, solve & open in 3D'})).toBeDisabled();
  await page.goto('/#explore');
- await page.getByRole('button',{name:'Analyze studio state'}).click();
- await expect(page.getByText('Pattern lower bound: 0', {exact:false})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Overview.'})).toBeVisible();
+ await expect(page.getByRole('link',{name:'Advanced Research',exact:true})).toHaveCount(0);
+ await expect(page.getByRole('link',{name:'Algorithm Academy',exact:true})).toHaveCount(0);
  await page.goto('/#settings');
  await expect(page.getByRole('heading',{name:'Overview.'})).toBeVisible();
  await expect(page.getByRole('link',{name:'Settings',exact:true})).toHaveCount(0);
